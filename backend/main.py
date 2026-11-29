@@ -1,6 +1,7 @@
 import glob
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import uuid
@@ -192,10 +193,10 @@ def build_ydl_opts(type_: str, quality: int, outtmpl: str) -> tuple[dict, str, s
             "noplaylist": True,
             "outtmpl": outtmpl,
             "ffmpeg_location": FFMPEG_PATH,
-            "format": (
-                f"bestvideo[height<={quality}][ext=mp4]+bestaudio[ext=m4a]/"
-                f"bestvideo[height<={quality}]+bestaudio/best[height<={quality}]/best"
-            ),
+            "format": f"bv*[height<={quality}]+ba/b[height<={quality}]/bv*+ba/b",
+            # O YouTube entrega AV1/VP9 dentro de .mp4, que HolyRics, WhatsApp e muitos
+            # players não abrem. Na resolução escolhida, prefira H.264 + AAC.
+            "format_sort": [f"res:{quality}", "vcodec:h264", "acodec:aac"],
             "merge_output_format": "mp4",
         }
         return ydl_opts, "video/mp4", "mp4"
@@ -235,7 +236,37 @@ def run_download(url: str, type_: str, quality: int, outdir: str) -> tuple[str, 
     if not candidates:
         raise RuntimeError("Arquivo gerado não encontrado.")
 
-    return candidates[0], info.get("title") or "download"
+    filepath = candidates[0]
+    if type_ == "video":
+        filepath = ensure_compatible_video(filepath, info)
+    return filepath, info.get("title") or "download"
+
+
+def ensure_compatible_video(filepath: str, info: dict) -> str:
+    """Acima de 1080p o YouTube só oferece VP9/AV1; converte para H.264 + AAC
+    para o arquivo abrir em qualquer lugar (HolyRics, WhatsApp, TVs etc.)."""
+    vcodec = (info.get("vcodec") or "").lower()
+    acodec = (info.get("acodec") or "").lower()
+    video_ok = vcodec.startswith(("avc1", "h264"))
+    audio_ok = acodec in ("", "none") or acodec.startswith(("mp4a", "aac"))
+    if video_ok and audio_ok:
+        return filepath
+
+    src = Path(filepath)
+    out = src.with_name(f"{src.stem}.h264.mp4")
+    cmd = [FFMPEG_PATH, "-y", "-loglevel", "error", "-i", str(src)]
+    cmd += ["-c:v", "copy"] if video_ok else [
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+    ]
+    cmd += ["-c:a", "copy"] if audio_ok else ["-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-movflags", "+faststart", str(out)]
+
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        out.unlink(missing_ok=True)
+        raise RuntimeError(f"Falha ao converter o vídeo para H.264: {result.stderr.strip()[-500:]}")
+    src.unlink(missing_ok=True)
+    return str(out)
 
 
 def heights_from_formats(info: dict) -> set:
