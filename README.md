@@ -39,7 +39,15 @@ Minha Playlist
 
 Escolha **uma** das opções abaixo.
 
-### Opção 1: Docker (recomendado)
+### Opção 1: Windows (instalador)
+
+Baixe o instalador em
+**[toolbox-windows › Releases](https://github.com/WilliamSampaio/toolbox-windows/releases/latest)**.
+Ele já traz tudo (inclusive o [PDF Compressor](https://github.com/WilliamSampaio/pdf-compressor-web)) e
+não precisa de Python, WSL nem Docker. Depois de instalar, abra pelo menu Iniciar; o navegador
+abre sozinho em **http://127.0.0.1:8001**.
+
+### Opção 2: Docker
 
 Você só precisa do [Docker](https://docs.docker.com/get-docker/) instalado.
 
@@ -53,7 +61,7 @@ Depois abra **http://localhost:8001** no navegador. 🎉
 
 Para desligar: `docker compose down`.
 
-### Opção 2: Python
+### Opção 3: Python
 
 Requer **Python 3.10 ou mais novo**. O `ffmpeg` é instalado automaticamente junto com as dependências, mas se você já tiver um no sistema, ele será usado.
 
