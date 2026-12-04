@@ -115,6 +115,10 @@ docker compose build --no-cache && docker compose up -d
 pip install -U yt-dlp
 ```
 
+No **Windows (instalador)**: feche a janela do app, baixe o instalador mais recente em
+[toolbox-windows › Releases](https://github.com/WilliamSampaio/toolbox-windows/releases/latest)
+e instale por cima. Um instalador novo sai toda semana, já com o componente de download atualizado.
+
 **Atualizei o projeto, mas a página continua igual.**
 Recarregue a página ignorando o cache: **Ctrl+Shift+R** (ou **Cmd+Shift+R** no Mac).
 
