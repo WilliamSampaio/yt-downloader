@@ -150,7 +150,7 @@ async function fetchInfo() {
     updateActionButtons();
 
     resultEl.classList.remove("hidden");
-    setStatus("");
+    setStatus(data.notice, false);
   } catch (err) {
     setStatus(err.message);
   } finally {

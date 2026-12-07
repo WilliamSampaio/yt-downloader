@@ -284,6 +284,7 @@ def get_info(url: str = Query(..., min_length=1)):
 
     video_data = None
     playlist_data = None
+    notice = None
     heights: set = set()
 
     if video_id or not list_id:
@@ -297,8 +298,18 @@ def get_info(url: str = Query(..., min_length=1)):
         }
         heights |= heights_from_formats(info)
 
+    playlist = None
     if list_id:
-        playlist = load_playlist(url, list_id)
+        try:
+            playlist = load_playlist(url, list_id)
+        except HTTPException:
+            # Mixes/rádios (list=RD...) e playlists privadas não podem ser lidas,
+            # mas o vídeo do link continua disponível.
+            if not video_data:
+                raise
+            notice = "Não foi possível ler a playlist ou mix deste link. Mostrando só o vídeo."
+
+    if playlist:
         playlist_data = {
             "title": playlist["title"],
             "thumbnail": playlist["thumbnail"],
@@ -324,6 +335,7 @@ def get_info(url: str = Query(..., min_length=1)):
     return {
         "video": video_data,
         "playlist": playlist_data,
+        "notice": notice,
         "video_qualities": video_qualities,
         "audio_qualities": AUDIO_BITRATES,
     }
