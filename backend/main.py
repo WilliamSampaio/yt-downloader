@@ -10,12 +10,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import imageio_ffmpeg
+import requests
 import yt_dlp
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from requests.adapters import HTTPAdapter
 from starlette.background import BackgroundTask
 from ytmusicapi import YTMusic
 
@@ -146,6 +148,21 @@ def extract_playlist(list_id: str) -> dict:
     }
 
 
+class IPv4Adapter(HTTPAdapter):
+    """Conexões só por IPv4, como o "source_address" passado ao yt-dlp."""
+
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["source_address"] = ("0.0.0.0", 0)
+        super().init_poolmanager(*args, **kwargs)
+
+
+def ytmusic_client() -> YTMusic:
+    session = requests.Session()
+    session.mount("https://", IPv4Adapter())
+    session.mount("http://", IPv4Adapter())
+    return YTMusic(requests_session=session)
+
+
 def join_artists(artists: list[dict] | None) -> str:
     return ", ".join(a["name"] for a in artists or [] if a.get("name"))
 
@@ -154,7 +171,7 @@ def extract_music_playlist(list_id: str) -> dict:
     """Lê a playlist pela API do YouTube Music, que traz título e artista de cada faixa
     (o yt-dlp só devolve o título do vídeo, ex.: "Artista - Música (Official Video)")."""
     try:
-        playlist = YTMusic().get_playlist(list_id, limit=None)
+        playlist = ytmusic_client().get_playlist(list_id, limit=None)
     except Exception as exc:  # noqa: BLE001 - ytmusicapi não tem uma exceção base própria
         raise HTTPException(status_code=400, detail=f"Não foi possível ler essa playlist do YouTube Music: {exc}")
 
