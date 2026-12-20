@@ -119,6 +119,9 @@ No **Windows (instalador)**: feche a janela do app, baixe o instalador mais rece
 [toolbox-windows › Releases](https://github.com/WilliamSampaio/toolbox-windows/releases/latest)
 e instale por cima. Um instalador novo sai toda semana, já com o componente de download atualizado.
 
+**Erro "Network is unreachable" ao baixar.**
+Acontece em servidores sem suporte a IPv6, quando o YouTube devolve um link que só responde por esse protocolo (por isso falha às vezes e às vezes não). Atualize o projeto (veja o item acima) para pegar a correção, que força o uso de IPv4.
+
 **Atualizei o projeto, mas a página continua igual.**
 Recarregue a página ignorando o cache: **Ctrl+Shift+R** (ou **Cmd+Shift+R** no Mac).
 
