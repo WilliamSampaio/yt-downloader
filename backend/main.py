@@ -96,6 +96,10 @@ def extract_info(url: str) -> dict:
         "no_warnings": True,
         "skip_download": True,
         "noplaylist": True,
+        # O host às vezes não tem rota IPv6, e o YouTube ocasionalmente devolve
+        # um servidor googlevideo.com só com endereço IPv6, o que derruba o
+        # download com "Network is unreachable". Forçar IPv4 evita isso.
+        "source_address": "0.0.0.0",
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -111,6 +115,7 @@ def extract_playlist(list_id: str) -> dict:
         "no_warnings": True,
         "skip_download": True,
         "extract_flat": "in_playlist",
+        "source_address": "0.0.0.0",
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -193,6 +198,7 @@ def build_ydl_opts(type_: str, quality: int, outtmpl: str) -> tuple[dict, str, s
             "noplaylist": True,
             "outtmpl": outtmpl,
             "ffmpeg_location": FFMPEG_PATH,
+            "source_address": "0.0.0.0",
             "format": f"bv*[height<={quality}]+ba/b[height<={quality}]/bv*+ba/b",
             # O YouTube entrega AV1/VP9 dentro de .mp4, que HolyRics, WhatsApp e muitos
             # players não abrem. Na resolução escolhida, prefira H.264 + AAC.
@@ -207,6 +213,7 @@ def build_ydl_opts(type_: str, quality: int, outtmpl: str) -> tuple[dict, str, s
         "noplaylist": True,
         "outtmpl": outtmpl,
         "ffmpeg_location": FFMPEG_PATH,
+        "source_address": "0.0.0.0",
         "format": "bestaudio/best",
         "postprocessors": [
             {
